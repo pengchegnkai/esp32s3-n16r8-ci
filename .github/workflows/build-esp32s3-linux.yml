@@ -65,8 +65,25 @@ jobs:
 
       - name: Test build environment
         run: |
-          chmod +x scripts/test-build.sh
-          bash scripts/test-build.sh
+          echo "=== Testing basic environment ==="
+          pwd
+          whoami
+          df -h .
+          free -h
+          nproc
+          echo ""
+          echo "=== Testing git availability ==="
+          git --version
+          echo ""
+          echo "=== Testing Python ==="
+          python3 --version
+          which python3
+          echo ""
+          echo "=== Testing network access ==="
+          curl -sI https://github.com | head -3 || echo "Network test failed"
+          echo ""
+          echo "Environment test complete"
+        continue-on-error: false
 
       - name: Build firmware
         run: |
