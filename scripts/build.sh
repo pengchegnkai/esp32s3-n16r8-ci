@@ -94,10 +94,6 @@ if [ ! -x "crosstool-NG/builds/$CTNG_CONFIG/bin/$CTNG_CONFIG-gcc" ]; then
 	# Disable checksum verification - upstream tarballs may have changed
 	# and GitHub Actions network can cause intermittent download issues
 	sed -i 's/CT_DOWNLOAD_CHECK_HASH=y/# CT_DOWNLOAD_CHECK_HASH is not set/' .config || true
-	# Use system gcc explicitly - GitHub Actions environment may have issues
-	# with crosstool-NG's default compiler detection
-	sed -i 's/^CT_CC_GCC_USE_SYSTEM_BINUTILS=y/CT_CC_GCC_USE_SYSTEM_BINUTILS=y/' .config || true
-	sed -i 's/^CT_CC_GCC_enable_cxx=!/# CT_CC_GCC_enable_cxx is not set/' .config || true
 	CT_PREFIX="$(pwd)/builds" nice ./ct-ng build
 	popd >/dev/null
 	[ -x "crosstool-NG/builds/$CTNG_CONFIG/bin/$CTNG_CONFIG-gcc" ] || { echo "Toolchain build failed" >&2; exit 1; }

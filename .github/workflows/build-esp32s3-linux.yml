@@ -17,7 +17,10 @@ concurrency:
 jobs:
   build:
     name: Build firmware
-    runs-on: ubuntu-latest
+    # jcmvbkbc 的 crosstool-NG 分支需要旧版宿主 GCC（GCC 14/15 的 C23 默认值
+    # 会让 GMP 等组件 configure 失败，见 crosstool-ng issue #2360/#2442）。
+    # ubuntu-22.04 自带 GCC 11，与上游 Docker 构建环境一致。
+    runs-on: ubuntu-22.04
     timeout-minutes: 360
 
     steps:
