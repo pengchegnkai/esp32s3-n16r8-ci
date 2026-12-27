@@ -63,6 +63,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-esp32s3-n16r8-
 
+      - name: Test build environment
+        run: |
+          chmod +x scripts/test-build.sh
+          bash scripts/test-build.sh
+
       - name: Build firmware
         run: |
           echo "=== Build environment ==="
