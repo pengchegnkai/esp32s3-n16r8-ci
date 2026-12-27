@@ -19,10 +19,16 @@
 # into dist/ with a flash script.
 
 set -e
+set -x  # 启用命令追踪以便调试
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_DIR"
+
+echo "=== Build started at $(date) ==="
+echo "Working directory: $(pwd)"
+echo "Disk space before build:"
+df -h .
 
 CONFIG="configs/n16r8.conf"
 JOBS="$(nproc)"

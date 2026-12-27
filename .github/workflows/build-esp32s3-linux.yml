@@ -64,7 +64,19 @@ jobs:
             ${{ runner.os }}-esp32s3-n16r8-
 
       - name: Build firmware
-        run: bash scripts/build.sh --jobs "$(nproc)"
+        run: |
+          echo "=== Build environment ==="
+          pwd
+          ls -la
+          echo "=== Disk space ==="
+          df -h
+          echo "=== Memory ==="
+          free -h
+          echo "=== Starting build ==="
+          bash scripts/build.sh --jobs "$(nproc)" 2>&1 | tee build.log
+          echo "=== Build exit code: $? ==="
+          tail -100 build.log
+        continue-on-error: false
 
       - name: Show artifact sizes
         run: |
