@@ -79,9 +79,14 @@ jobs:
         continue-on-error: false
 
       - name: Show artifact sizes
+        if: always()
         run: |
-          ls -la dist/
-          du -sh dist/
+          echo "=== Checking dist/ directory ==="
+          ls -la dist/ 2>&1 || echo "dist/ does not exist"
+          du -sh dist/ 2>&1 || echo "dist/ is empty or missing"
+          echo "=== Checking build/ directory ==="
+          ls -la build/ 2>&1 || echo "build/ does not exist"
+          find build/ -name "*.bin" -o -name "xipImage" -o -name "*.cramfs" 2>/dev/null | head -10 || echo "No firmware files found"
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
