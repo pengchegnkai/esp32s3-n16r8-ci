@@ -1,0 +1,88 @@
+name: Build ESP32-S3 N16R8 Linux firmware
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - .github/workflows/build-esp32s3-linux.yml
+      - scripts/build.sh
+      - scripts/flash.sh
+      - configs/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        # The full build needs ~20GB; the runner image leaves too little.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/powershell /usr/share/swift /usr/local/.ghcup \
+            /opt/microsoft /opt/google /usr/local/julia* /usr/lib/llvm-* || true
+          sudo apt-get clean || true
+          docker system prune -af --volumes || true
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake bash bc bison build-essential cmake flex gawk \
+            git gperf help2man libncurses-dev libtool libtool-bin \
+            libusb-1.0-0 python3 python3-venv rsync texinfo unzip wget \
+            cpio zlib1g-dev xz-utils bzip2 file
+
+      - name: Set up Python 3.10 (for ESP-IDF)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Cache build directories
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/autoconf-2.71
+            build/xtensa-dynconfig
+            build/crosstool-NG
+            build/buildroot
+            build/build-buildroot-*
+            build/esp-hosted
+            ~/.espressif
+          key: ${{ runner.os }}-esp32s3-n16r8-${{ hashFiles('scripts/build.sh', 'configs/**') }}
+          restore-keys: |
+            ${{ runner.os }}-esp32s3-n16r8-
+
+      - name: Build firmware
+        run: bash scripts/build.sh --jobs "$(nproc)"
+
+      - name: Show artifact sizes
+        run: |
+          ls -la dist/
+          du -sh dist/
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32s3-n16r8-linux-firmware
+          path: |
+            dist/bootloader.bin
+            dist/partition-table.bin
+            dist/network_adapter.bin
+            dist/etc.jffs2
+            dist/xipImage
+            dist/rootfs.cramfs
+            dist/flash.sh
+            dist/flash-offsets.txt
+          retention-days: 30
+          if-no-files-found: error
