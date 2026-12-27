@@ -150,16 +150,36 @@ idf.py build
 #
 # Collect artifacts
 #
+echo "=== Collecting artifacts ==="
 DIST="$REPO_DIR/dist"
 rm -rf "$DIST"
 mkdir -p "$DIST"
+
+# Check and copy ESP-IDF firmware
 NA_BUILD="$DRIVER_DIR/network_adapter/build"
+echo "Checking ESP-IDF build directory: $NA_BUILD"
+ls -la "$NA_BUILD" || echo "ESP-IDF build directory not found"
+
+[ -f "$NA_BUILD/bootloader/bootloader.bin" ] || { echo "ERROR: bootloader.bin not found" >&2; exit 1; }
+[ -f "$NA_BUILD/partition_table/partition-table.bin" ] || { echo "ERROR: partition-table.bin not found" >&2; exit 1; }
+[ -f "$NA_BUILD/network_adapter.bin" ] || { echo "ERROR: network_adapter.bin not found" >&2; exit 1; }
+
 cp "$NA_BUILD/bootloader/bootloader.bin"            "$DIST/bootloader.bin"
 cp "$NA_BUILD/partition_table/partition-table.bin"  "$DIST/partition-table.bin"
 cp "$NA_BUILD/network_adapter.bin"                  "$DIST/network_adapter.bin"
+
+# Check and copy buildroot images
+echo "Checking buildroot images directory: $BR_IMAGES"
+ls -la "$BR_IMAGES" || echo "Buildroot images directory not found"
+
+[ -f "$BR_IMAGES/xipImage" ] || { echo "ERROR: xipImage not found" >&2; exit 1; }
+[ -f "$BR_IMAGES/rootfs.cramfs" ] || { echo "ERROR: rootfs.cramfs not found" >&2; exit 1; }
+[ -f "$BR_IMAGES/etc.jffs2" ] || { echo "ERROR: etc.jffs2 not found" >&2; exit 1; }
+
 cp "$BR_IMAGES/xipImage"                           "$DIST/xipImage"
 cp "$BR_IMAGES/rootfs.cramfs"                     "$DIST/rootfs.cramfs"
 cp "$BR_IMAGES/etc.jffs2"                         "$DIST/etc.jffs2"
+
 cp "$REPO_DIR/scripts/flash.sh"                    "$DIST/flash.sh"
 chmod +x "$DIST/flash.sh"
 
