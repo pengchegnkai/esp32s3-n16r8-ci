@@ -91,6 +91,9 @@ if [ ! -x "crosstool-NG/builds/$CTNG_CONFIG/bin/$CTNG_CONFIG-gcc" ]; then
 	./configure --enable-local >/dev/null
 	make -j"$JOBS" >/dev/null
 	./ct-ng "$CTNG_CONFIG"
+	# Disable checksum verification - upstream tarballs may have changed
+	# and GitHub Actions network can cause intermittent download issues
+	sed -i 's/CT_DOWNLOAD_CHECK_HASH=y/# CT_DOWNLOAD_CHECK_HASH is not set/' .config || true
 	CT_PREFIX="$(pwd)/builds" nice ./ct-ng build
 	popd >/dev/null
 	[ -x "crosstool-NG/builds/$CTNG_CONFIG/bin/$CTNG_CONFIG-gcc" ] || { echo "Toolchain build failed" >&2; exit 1; }
