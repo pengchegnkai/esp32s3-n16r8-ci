@@ -86,6 +86,7 @@ jobs:
         continue-on-error: false
 
       - name: Build firmware
+        id: build
         run: |
           echo "=== Build environment ==="
           pwd
@@ -97,18 +98,27 @@ jobs:
           echo "=== Starting build ==="
           bash scripts/build.sh --jobs "$(nproc)" 2>&1 | tee build.log
           BUILD_EXIT=${PIPESTATUS[0]}
+          echo "build_exit=$BUILD_EXIT" >> $GITHUB_OUTPUT
           echo "=== Build exit code: $BUILD_EXIT ==="
           if [ $BUILD_EXIT -ne 0 ]; then
             echo "=== Build FAILED - showing last 200 lines of log ==="
             tail -200 build.log
-            exit $BUILD_EXIT
           fi
-          echo "=== Build SUCCESS - checking artifacts ==="
-          ls -la dist/ || echo "dist/ missing"
+          echo "=== Checking artifacts ==="
+          ls -la dist/ 2>&1 || echo "dist/ missing"
           find dist/ -type f 2>/dev/null | head -20 || echo "no files in dist/"
-        continue-on-error: false
+        continue-on-error: true
+
+      - name: Upload build log on failure
+        if: failure() || steps.build.outputs.build_exit != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
 
       - name: Upload firmware artifacts
+        if: steps.build.outputs.build_exit == '0'
         uses: actions/upload-artifact@v4
         with:
           name: esp32s3-n16r8-linux-firmware
@@ -123,3 +133,7 @@ jobs:
             dist/flash-offsets.txt
           retention-days: 30
           if-no-files-found: error
+
+      - name: Fail if build failed
+        if: steps.build.outputs.build_exit != '0'
+        run: exit 1
