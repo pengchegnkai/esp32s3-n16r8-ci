@@ -74,19 +74,17 @@ jobs:
           free -h
           echo "=== Starting build ==="
           bash scripts/build.sh --jobs "$(nproc)" 2>&1 | tee build.log
-          echo "=== Build exit code: $? ==="
-          tail -100 build.log
+          BUILD_EXIT=${PIPESTATUS[0]}
+          echo "=== Build exit code: $BUILD_EXIT ==="
+          if [ $BUILD_EXIT -ne 0 ]; then
+            echo "=== Build FAILED - showing last 200 lines of log ==="
+            tail -200 build.log
+            exit $BUILD_EXIT
+          fi
+          echo "=== Build SUCCESS - checking artifacts ==="
+          ls -la dist/ || echo "dist/ missing"
+          find dist/ -type f 2>/dev/null | head -20 || echo "no files in dist/"
         continue-on-error: false
-
-      - name: Show artifact sizes
-        if: always()
-        run: |
-          echo "=== Checking dist/ directory ==="
-          ls -la dist/ 2>&1 || echo "dist/ does not exist"
-          du -sh dist/ 2>&1 || echo "dist/ is empty or missing"
-          echo "=== Checking build/ directory ==="
-          ls -la build/ 2>&1 || echo "build/ does not exist"
-          find build/ -name "*.bin" -o -name "xipImage" -o -name "*.cramfs" 2>/dev/null | head -10 || echo "No firmware files found"
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
