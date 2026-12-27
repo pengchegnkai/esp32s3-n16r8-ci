@@ -50,6 +50,10 @@ CTNG_CONFIG=xtensa-esp32s3-linux-uclibcfdpic
 BUILDROOT_VER=xtensa-2024.08-fdpic
 ESP_HOSTED_VER=ipc-5.1.1
 
+# Clear LD_LIBRARY_PATH - crosstool-NG refuses to build with it set
+# (GitHub Actions and some other CI environments set it)
+unset LD_LIBRARY_PATH
+
 BUILD="$REPO_DIR/build"
 mkdir -p "$BUILD"
 cd "$BUILD"
